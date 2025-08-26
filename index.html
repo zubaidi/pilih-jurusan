@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Kuis Jurusan SMK</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f8ff;
+      text-align: center;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 800px;
+      margin: auto;
+      padding: 20px;
+    }
+    #progressContainer {
+      width: 100%;
+      background: #ddd;
+      border-radius: 20px;
+      overflow: hidden;
+      margin-bottom: 20px;
+      height: 20px;
+    }
+    #progressBar {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, #66b3ff, #99ff99);
+      transition: width 0.5s ease;
+    }
+    .question {
+      font-size: 1.3em;
+      margin: 20px 0;
+    }
+    .options {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .option-card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      padding: 15px;
+      margin: 10px;
+      width: 90%;
+      max-width: 400px;
+      cursor: pointer;
+      transition: 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .option-card:hover {
+      transform: scale(1.05);
+      background: #e6f7ff;
+    }
+    .option-card img {
+      width: 50px;
+      height: 50px;
+    }
+    #chartContainer {
+      margin-top: 30px;
+    }
+    #resetBtn {
+      margin-top: 20px;
+      padding: 10px 20px;
+      font-size: 16px;
+      background: #ff6666;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    #resetBtn:hover {
+      background: #cc0000;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Kuis Jurusan SMK</h1>
+    <div id="progressContainer"><div id="progressBar"></div></div>
+    <div id="quiz"></div>
+    <div id="chartContainer" style="display:none;">
+      <h2>Hasil Kamu</h2>
+      <canvas id="resultChart" width="600" height="400"></canvas>
+      <br>
+      <button id="resetBtn" onclick="resetQuiz()">Mulai Ulang Quiz</button>
+    </div>
+  </div>
+
+  <script>
+    const majors = {
+      "Teknik Kendaraan Ringan (Mobil)": "https://img.icons8.com/clouds/100/car.png",
+      "Teknik Sepeda Motor (Motor)": "https://img.icons8.com/cute-clipart/64/scooter.png",
+      "Desain dan Produksi Busana": "https://img.icons8.com/clouds/50/jumper.png",
+      "Teknik Komputer dan Jaringan": "https://img.icons8.com/clouds/100/workstation.png",
+      "Rekayasa Perangkat Lunak": "https://img.icons8.com/clouds/100/laptop.png"
+    };
+
+    const questions = [
+      { q: "Apa yang paling menarik perhatianmu?", options: {
+        "Mesin mobil": "Teknik Kendaraan Ringan (Mobil)",
+        "Mesin sepeda motor": "Teknik Sepeda Motor (Motor)",
+        "Pakaian dan mode": "Desain dan Produksi Busana",
+        "Jaringan internet & komputer": "Teknik Komputer dan Jaringan",
+        "Aplikasi & software": "Rekayasa Perangkat Lunak"
+      }},
+      { q: "Mata pelajaran apa yang paling kamu sukai?", options: {
+        "Fisika / Mesin": "Teknik Kendaraan Ringan (Mobil)",
+        "Prakarya Bengkel Motor": "Teknik Sepeda Motor (Motor)",
+        "Seni dan Kriya": "Desain dan Produksi Busana",
+        "TIK / Jaringan": "Teknik Komputer dan Jaringan",
+        "Pemrograman": "Rekayasa Perangkat Lunak"
+      }},
+      { q: "Aktivitas mana yang lebih seru?", options: {
+        "Membongkar mesin mobil": "Teknik Kendaraan Ringan (Mobil)",
+        "Service motor": "Teknik Sepeda Motor (Motor)",
+        "Mendesain baju": "Desain dan Produksi Busana",
+        "Setting router WiFi": "Teknik Komputer dan Jaringan",
+        "Membuat game sederhana": "Rekayasa Perangkat Lunak"
+      }},
+      { q: "Kalau punya waktu luang, kamu lebih suka?", options: {
+        "Ikut lomba otomotif": "Teknik Kendaraan Ringan (Mobil)",
+        "Balap motor kecil-kecilan": "Teknik Sepeda Motor (Motor)",
+        "Ikut fashion show": "Desain dan Produksi Busana",
+        "Oprek jaringan internet": "Teknik Komputer dan Jaringan",
+        "Coding aplikasi kecil": "Rekayasa Perangkat Lunak"
+      }},
+      { q: "Kalau ada tugas kelompok, kamu biasanya?", options: {
+        "Bagian teknis mesin": "Teknik Kendaraan Ringan (Mobil)",
+        "Bagian bongkar pasang motor": "Teknik Sepeda Motor (Motor)",
+        "Bagian desain poster/seragam": "Desain dan Produksi Busana",
+        "Bagian setting jaringan": "Teknik Komputer dan Jaringan",
+        "Bagian bikin program": "Rekayasa Perangkat Lunak"
+      }},
+      { q: "Alat mana yang bikin kamu penasaran?", options: {
+        "Dongkrak mobil": "Teknik Kendaraan Ringan (Mobil)",
+        "Kunci shock motor": "Teknik Sepeda Motor (Motor)",
+        "Mesin jahit": "Desain dan Produksi Busana",
+        "Router WiFi": "Teknik Komputer dan Jaringan",
+        "Laptop & IDE": "Rekayasa Perangkat Lunak"
+      }},
+      { q: "Cita-cita pekerjaanmu?", options: {
+        "Mekanik mobil": "Teknik Kendaraan Ringan (Mobil)",
+        "Mekanik motor": "Teknik Sepeda Motor (Motor)",
+        "Desainer busana": "Desain dan Produksi Busana",
+        "Teknisi jaringan": "Teknik Komputer dan Jaringan",
+        "Software engineer": "Rekayasa Perangkat Lunak"
+      }},
+      { q: "Kalau ikut lomba, kamu pilih lomba?", options: {
+        "Otomotif mobil": "Teknik Kendaraan Ringan (Mobil)",
+        "Balap motor drag": "Teknik Sepeda Motor (Motor)",
+        "Fashion design": "Desain dan Produksi Busana",
+        "Networking competition": "Teknik Komputer dan Jaringan",
+        "Hackathon coding": "Rekayasa Perangkat Lunak"
+      }},
+      { q: "Kamu lebih suka belajar di?", options: {
+        "Bengkel mobil": "Teknik Kendaraan Ringan (Mobil)",
+        "Bengkel motor": "Teknik Sepeda Motor (Motor)",
+        "Ruang jahit": "Desain dan Produksi Busana",
+        "Lab komputer jaringan": "Teknik Komputer dan Jaringan",
+        "Lab pemrograman": "Rekayasa Perangkat Lunak"
+      }},
+      { q: "Kalau ada praktek, kamu pilih?", options: {
+        "Tune-up mobil": "Teknik Kendaraan Ringan (Mobil)",
+        "Service motor harian": "Teknik Sepeda Motor (Motor)",
+        "Membuat pola baju": "Desain dan Produksi Busana",
+        "Membuat topologi jaringan": "Teknik Komputer dan Jaringan",
+        "Membuat aplikasi web": "Rekayasa Perangkat Lunak"
+      }}
+    ];
+
+    let currentQuestion = 0;
+    let scores = {
+      "Teknik Kendaraan Ringan (Mobil)": 0,
+      "Teknik Sepeda Motor (Motor)": 0,
+      "Desain dan Produksi Busana": 0,
+      "Teknik Komputer dan Jaringan": 0,
+      "Rekayasa Perangkat Lunak": 0
+    };
+
+    function showQuestion() {
+      const quizDiv = document.getElementById("quiz");
+      if (currentQuestion >= questions.length) {
+        showResult();
+        return;
+      }
+
+      // update progress bar
+      let progress = ((currentQuestion) / questions.length) * 100;
+      document.getElementById("progressBar").style.width = progress + "%";
+
+      let q = questions[currentQuestion];
+      let html = `<div class="question">${q.q}</div><div class="options">`;
+      for (let [opt, major] of Object.entries(q.options)) {
+        html += `
+          <div class="option-card" onclick="chooseOption('${major}')">
+            <img src="${majors[major]}" alt="">
+            <span>${opt}</span>
+          </div>
+        `;
+      }
+      html += "</div>";
+      quizDiv.innerHTML = html;
+    }
+
+    function chooseOption(major) {
+      scores[major]++;
+      currentQuestion++;
+      showQuestion();
+    }
+
+    function showResult() {
+      document.getElementById("quiz").style.display = "none";
+      document.getElementById("chartContainer").style.display = "block";
+
+      // full progress bar
+      document.getElementById("progressBar").style.width = "100%";
+
+      const labels = Object.keys(scores);
+      const data = Object.values(scores);
+      const total = data.reduce((a,b)=>a+b,0);
+      const percentages = data.map(v => ((v/total)*100).toFixed(1));
+
+      const ctx = document.getElementById("resultChart").getContext("2d");
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Persentase (%)',
+            data: percentages,
+            backgroundColor: [
+              '#ff9999','#66b3ff','#99ff99','#ffcc99','#c2c2f0'
+            ]
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  return context.raw + "%";
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 100,
+              ticks: {
+                callback: function(value) { return value + "%" }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function resetQuiz() {
+      currentQuestion = 0;
+      for (let key in scores) scores[key] = 0;
+      document.getElementById("quiz").style.display = "block";
+      document.getElementById("chartContainer").style.display = "none";
+      document.getElementById("progressBar").style.width = "0%";
+      showQuestion();
+    }
+
+    // mulai
+    showQuestion();
+  </script>
+</body>
+</html>
